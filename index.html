@@ -925,6 +925,33 @@
       catch (e) { return false; }
     }
 
+    const CONFIG_CACHE_KEY = 'gmfood_config_cache_v1';
+    function saveConfigCache() {
+      saveJSON(CONFIG_CACHE_KEY, {
+        site_images: SITE_IMAGES,
+        site_text: SITE_TEXT,
+        hospitals: HOSPITALS,
+        products: PRODUCTS,
+        layout: { order: homeSectionOrder, hidden: hiddenSections }
+      });
+    }
+    function applyCachedConfigIfExists() {
+      const cached = loadJSON(CONFIG_CACHE_KEY, null);
+      if (!cached) return false;
+      if (cached.site_images) {
+        SITE_IMAGES = { ...DEFAULT_SITE_IMAGES, ...cached.site_images };
+        if (!Array.isArray(SITE_IMAGES.heroSlides) || SITE_IMAGES.heroSlides.length < 4) SITE_IMAGES.heroSlides = ['', '', '', ''];
+      }
+      if (cached.site_text) SITE_TEXT = { ...DEFAULT_SITE_TEXT, ...cached.site_text };
+      if (Array.isArray(cached.hospitals)) HOSPITALS = cached.hospitals;
+      if (Array.isArray(cached.products)) PRODUCTS = cached.products;
+      if (cached.layout) {
+        if (Array.isArray(cached.layout.order)) homeSectionOrder = cached.layout.order;
+        if (Array.isArray(cached.layout.hidden)) hiddenSections = cached.layout.hidden;
+      }
+      return true;
+    }
+
     let SITE_IMAGES = JSON.parse(JSON.stringify(DEFAULT_SITE_IMAGES));
     let SITE_TEXT = JSON.parse(JSON.stringify(DEFAULT_SITE_TEXT));
     let HOSPITALS = JSON.parse(JSON.stringify(DEFAULT_HOSPITALS));
@@ -991,6 +1018,7 @@
         showToast('서버 저장 중 오류가 발생했습니다. 로그인 상태를 확인해 주세요.');
         return false;
       }
+      saveConfigCache();
       return true;
     }
 
@@ -1013,6 +1041,7 @@
         showToast('서버 저장에 실패했습니다.');
         return false;
       }
+      saveConfigCache();
       return true;
     }
 
@@ -1038,6 +1067,7 @@
           if (Array.isArray(row.value.hidden)) hiddenSections = row.value.hidden;
         }
       });
+      if ((data || []).length > 0) saveConfigCache();
     }
 
     async function loadBoardPostsFromSupabase() {
@@ -3196,18 +3226,35 @@
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
-      // 1) 초기 기본 화면 먼저 빠르게 표시
-      renderAllStaticAndHome();
-      renderTopAuthLinks();
-      renderFloatingTodayView();
-      applyHomeLayout();
-      startSlideTimer();
+      // 1) 브라우저에 캐시된 최신 로고·설정이 있으면 F5 시 깜빡임 없이 즉시 표시
+      const hasCache = applyCachedConfigIfExists();
+      if (hasCache) {
+        renderAllStaticAndHome();
+        renderTopAuthLinks();
+        renderFloatingTodayView();
+        applyHomeLayout();
+        startSlideTimer();
+      }
 
       // 2) Supabase 서버에서 실제 로그인 세션 + 저장된 설정 + 게시글 불러오기
       try {
+        const configPromise = loadSiteConfigFromSupabase();
+        if (!hasCache) {
+          // 첫 방문자는 기존 기본 로고가 스쳐 지나가지 않도록 서버 설정을 먼저 받은 뒤 렌더링 (최대 2.5초 대기)
+          await Promise.race([
+            configPromise,
+            new Promise((resolve) => setTimeout(resolve, 2500))
+          ]);
+          renderAllStaticAndHome();
+          renderTopAuthLinks();
+          renderFloatingTodayView();
+          applyHomeLayout();
+          startSlideTimer();
+        }
+
         const [{ data: sessionData }] = await Promise.all([
           supabaseClient.auth.getSession(),
-          loadSiteConfigFromSupabase(),
+          configPromise,
           loadBoardPostsFromSupabase()
         ]);
         if (sessionData?.session?.user?.email === ADMIN_EMAIL) {
@@ -3222,6 +3269,13 @@
         applyHomeLayout();
       } catch (err) {
         console.error('Supabase 초기화 오류:', err);
+        if (!hasCache) {
+          renderAllStaticAndHome();
+          renderTopAuthLinks();
+          renderFloatingTodayView();
+          applyHomeLayout();
+          startSlideTimer();
+        }
       }
     });
   </script>
