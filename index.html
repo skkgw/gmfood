@@ -957,9 +957,27 @@
     let HOSPITALS = JSON.parse(JSON.stringify(DEFAULT_HOSPITALS));
     let PRODUCTS = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
     let NOTICE_POSTS = [];
+    let EVENT_POSTS = [];
     let QNA_POSTS = [];
     let GALLERY_POSTS = [];
     let productReviews = [];
+    let eventSearchKeyword = '';
+    let eventSearchField = 'title';
+
+    function formatKstDate(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr).slice(0, 10);
+      const kst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+      return kst.toISOString().slice(0, 10);
+    }
+    function getTodayDateStr() {
+      return formatKstDate(new Date().toISOString());
+    }
+    function dateStrToKstIso(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      return `${dateStr}T09:00:00+09:00`;
+    }
     let homeSectionOrder = [...DEFAULT_SECTION_ORDER];
     let hiddenSections = [];
     let todayViewed = loadJSON('gmfood_today_v8', ['carp', 'mom', 'baby']);
@@ -1074,6 +1092,7 @@
       const { data, error } = await supabaseClient
         .from('board_posts')
         .select('*')
+        .order('created_at', { ascending: false })
         .order('id', { ascending: false });
       if (error) {
         console.error('Load board_posts error:', error);
@@ -1082,20 +1101,24 @@
       const rows = data || [];
       NOTICE_POSTS = rows.filter(r => r.board_type === 'notice').map((r, idx, arr) => ({
         id: r.id, no: arr.length - idx, title: r.title, author: r.author,
-        date: (r.created_at || '').slice(0, 10), views: r.views || 0, content: r.content, image: r.image_url || ''
+        date: formatKstDate(r.created_at), views: r.views || 0, content: r.content, image: r.image_url || ''
+      }));
+      EVENT_POSTS = rows.filter(r => r.board_type === 'event').map((r, idx, arr) => ({
+        id: r.id, no: arr.length - idx, title: r.title, author: r.author || '관리자',
+        date: formatKstDate(r.created_at), views: r.views || 0, content: r.content, image: r.image_url || ''
       }));
       QNA_POSTS = rows.filter(r => r.board_type === 'qna').map((r, idx, arr) => ({
         id: r.id, no: arr.length - idx, isPrivate: Boolean(r.is_private), pw: r.post_pw || '',
-        title: r.title, author: r.author, date: (r.created_at || '').slice(0, 10),
+        title: r.title, author: r.author, date: formatKstDate(r.created_at),
         views: r.views || 0, content: r.content, reply: r.reply || '', image: r.image_url || ''
       }));
       GALLERY_POSTS = rows.filter(r => r.board_type === 'gallery').map(r => ({
         id: r.id, title: r.title, author: r.author, pw: r.post_pw || '',
-        date: (r.created_at || '').slice(0, 10), theme: r.theme || 'mom', desc: r.content, image: r.image_url || ''
+        date: formatKstDate(r.created_at), theme: r.theme || 'mom', desc: r.content, image: r.image_url || ''
       }));
       productReviews = rows.filter(r => r.board_type === 'review').map(r => ({
         id: r.id, productId: r.product_id || '', author: r.author, pw: r.post_pw || '',
-        rating: r.rating || 5, text: r.content, date: (r.created_at || '').slice(0, 10)
+        rating: r.rating || 5, text: r.content, date: formatKstDate(r.created_at)
       }));
     }
 
@@ -2139,7 +2162,7 @@
         case 'notice': renderNoticePage(subContainer); break;
         case 'qna': renderQnaPage(subContainer); break;
         case 'gallery': renderGalleryPage(subContainer); break;
-        case 'event': renderCommunityExtraPage(subContainer, 'event'); break;
+        case 'event': renderEventPage(subContainer, param); break;
         case 'partner': renderCommunityExtraPage(subContainer, 'partner'); break;
         case 'about': renderAboutPage(subContainer); break;
         case 'location': renderLocationPage(subContainer); break;
@@ -2722,7 +2745,7 @@
     function renderNoticePage(container) {
       const html = `
         <table class="board-table">
-          <thead><tr><th class="w-12">번호</th><th>제목</th><th class="w-20">작성자</th><th class="w-24">작성일</th>${isAdmin ? '<th class="w-16">삭제</th>' : ''}</tr></thead>
+          <thead><tr><th class="w-12">번호</th><th>제목</th><th class="w-20">작성자</th><th class="w-24">작성일</th>${isAdmin ? '<th class="w-24">관리</th>' : ''}</tr></thead>
           <tbody>
             ${NOTICE_POSTS.length === 0 ? `<tr><td colspan="${isAdmin ? 5 : 4}" class="text-center py-8 text-gray-400">등록된 공지사항이 없습니다.</td></tr>` : NOTICE_POSTS.map(post => `
               <tr>
@@ -2732,13 +2755,13 @@
                 </td>
                 <td class="text-center">${escapeHtml(post.author)}</td>
                 <td class="text-center">${escapeHtml(post.date)}</td>
-                ${isAdmin ? `<td class="text-center"><button type="button" onclick="requestDeletePost('notice', ${post.id})" class="text-red-600 font-bold text-[11px]">삭제</button></td>` : ''}
+                ${isAdmin ? `<td class="text-center space-x-1.5"><button type="button" onclick="openNoticeWriteModal(${post.id})" class="text-[#2c6eb5] hover:underline font-bold text-[11px]">수정</button><button type="button" onclick="requestDeletePost('notice', ${post.id})" class="text-red-600 hover:underline font-bold text-[11px]">삭제</button></td>` : ''}
               </tr>
             `).join('')}
           </tbody>
         </table>
         <div class="flex justify-end pt-1">
-          ${isAdmin ? `<button type="button" onclick="openNoticeWriteModal()" class="bg-[#5c942a] text-white px-4 py-1.5 text-xs font-bold rounded">공지사항 작성 (관리자)</button>` : ''}
+          ${isAdmin ? `<button type="button" onclick="openNoticeWriteModal(null)" class="bg-[#5c942a] text-white px-4 py-1.5 text-xs font-bold rounded">공지사항 작성 (관리자)</button>` : ''}
         </div>
       `;
       container.innerHTML = renderCommunityLayout('notice', '공지사항', html);
@@ -2753,6 +2776,7 @@
           <div class="flex justify-between text-gray-500 border-b pb-2"><span>작성자: ${escapeHtml(post.author)}</span><span>작성일: ${escapeHtml(post.date)}</span></div>
           ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" class="w-full rounded border" />` : ''}
           <p class="leading-relaxed text-[#333] whitespace-pre-line">${escapeHtml(post.content)}</p>
+          ${isAdmin ? `<div class="flex justify-end gap-2 border-t pt-3"><button type="button" onclick="openNoticeWriteModal(${post.id})" class="bg-[#f59e0b] text-white font-bold px-3.5 py-1.5 rounded">✏️ 수정 (작성일 변경)</button><button type="button" onclick="closeCommonModal(); requestDeletePost('notice', ${post.id})" class="bg-red-600 text-white font-bold px-3.5 py-1.5 rounded">삭제</button></div>` : ''}
         </div>
       `);
     }
@@ -2768,34 +2792,55 @@
       } catch (err) { showToast('이미지 첨부 실패'); }
     }
 
-    function openNoticeWriteModal() {
-      tempPostImageKey = '';
-      openCommonModal('공지사항 작성 (관리자)', `
-        <form onsubmit="submitNoticePost(event)" class="space-y-3 text-xs">
-          <input id="noticeTitle" type="text" required placeholder="공지 제목" class="w-full border px-3 py-2" />
-          <textarea id="noticeContent" rows="4" required placeholder="공지 내용" class="w-full border px-3 py-2"></textarea>
+    function openNoticeWriteModal(editId = null) {
+      const post = editId ? NOTICE_POSTS.find(p => p.id === editId) : null;
+      const todayStr = getTodayDateStr();
+      tempPostImageKey = post ? (post.image || '') : '';
+      const imgSrc = ImageDB.get(tempPostImageKey);
+      openCommonModal(post ? '공지사항 수정 (관리자)' : '공지사항 작성 (관리자)', `
+        <form onsubmit="submitNoticePost(event, ${post ? post.id : 'null'})" class="space-y-3 text-xs">
+          <input id="noticeTitle" type="text" required value="${post ? escapeHtml(post.title) : ''}" placeholder="공지 제목" class="w-full border px-3 py-2" />
+          <div>
+            <label class="block font-bold text-[#444] mb-1">작성일 <span class="font-normal text-gray-500">(변경하지 않으면 ${post ? '기존 작성일 유지' : '현재 날짜로 자동 등록'})</span></label>
+            <input id="noticeDate" type="date" value="${post ? escapeHtml(post.date) : todayStr}" data-default-date="${post ? escapeHtml(post.date) : todayStr}" class="w-full border px-3 py-2" />
+          </div>
+          <textarea id="noticeContent" rows="5" required placeholder="공지 내용" class="w-full border px-3 py-2">${post ? escapeHtml(post.content) : ''}</textarea>
           <div class="space-y-1.5">
             ${renderSizeGuideBox('board_post')}
-            <label class="inline-block cursor-pointer bg-gray-100 border px-3 py-1.5 rounded font-bold">📷 사진 첨부<input type="file" accept="image/*" class="hidden" onchange="handlePostImgUpload(event, 'noticeImgPrev')" /></label>
-            <div id="noticeImgPrev"></div>
+            <div class="flex items-center gap-2">
+              <label class="inline-block cursor-pointer bg-gray-100 border px-3 py-1.5 rounded font-bold">📷 사진 첨부<input type="file" accept="image/*" class="hidden" onchange="handlePostImgUpload(event, 'noticeImgPrev')" /></label>
+              ${imgSrc ? `<button type="button" onclick="tempPostImageKey=''; document.getElementById('noticeImgPrev').innerHTML='';" class="text-red-600 underline text-[11px]">첨부사진 지우기</button>` : ''}
+            </div>
+            <div id="noticeImgPrev">${imgSrc ? `<img src="${escapeHtml(imgSrc)}" class="max-h-36 rounded border" />` : ''}</div>
           </div>
-          <button type="submit" class="w-full bg-[#5c942a] text-white font-bold py-2.5">공지 등록</button>
+          <button type="submit" class="w-full bg-[#5c942a] text-white font-bold py-2.5">${post ? '공지 수정 저장' : '공지 등록'}</button>
         </form>
       `);
     }
 
-    async function submitNoticePost(e) {
+    async function submitNoticePost(e, editId = null) {
       e.preventDefault();
-      const { error } = await supabaseClient.from('board_posts').insert({
-        board_type: 'notice',
+      const dateInput = document.getElementById('noticeDate');
+      const selectedDate = dateInput ? dateInput.value.trim() : '';
+      const defaultDate = dateInput ? (dateInput.getAttribute('data-default-date') || '') : '';
+      const payload = {
         title: document.getElementById('noticeTitle').value.trim(),
-        author: '관리자',
         content: document.getElementById('noticeContent').value.trim(),
         image_url: tempPostImageKey
-      });
-      if (error) { showToast('공지사항 등록에 실패했습니다.'); return; }
+      };
+      if (selectedDate && selectedDate !== defaultDate) {
+        const customIso = dateStrToKstIso(selectedDate);
+        if (customIso) payload.created_at = customIso;
+      }
+      let res;
+      if (editId) {
+        res = await supabaseClient.from('board_posts').update(payload).eq('id', editId);
+      } else {
+        res = await supabaseClient.from('board_posts').insert({ ...payload, board_type: 'notice', author: '관리자' });
+      }
+      if (res.error) { showToast(editId ? '공지사항 수정에 실패했습니다.' : '공지사항 등록에 실패했습니다.'); return; }
       await loadBoardPostsFromSupabase();
-      closeCommonModal(); showToast('공지사항이 등록되었습니다.'); navigateTo('notice');
+      closeCommonModal(); showToast(editId ? '공지사항이 수정되었습니다.' : '공지사항이 등록되었습니다.'); navigateTo('notice');
     }
 
     function renderQnaPage(container) {
@@ -2923,15 +2968,16 @@
             <div class="group text-center relative">
               <div onclick="viewGalleryItem(${item.id})" class="cursor-pointer border border-[#dcdcdc] aspect-[4/3] overflow-hidden bg-[#f5f5f5] group-hover:border-[#888] transition">${renderGalleryCardThumb(item)}</div>
               <div onclick="viewGalleryItem(${item.id})" class="cursor-pointer mt-2 text-[12px] font-bold text-[#333333] truncate group-hover:underline">${escapeHtml(item.title)}</div>
-              <div class="text-[11px] text-[#888888] flex items-center justify-center gap-2">
+              <div class="text-[11px] text-[#888888] flex items-center justify-center gap-1.5">
                 <span>${escapeHtml(item.author)} [${escapeHtml(item.date)}]</span>
+                ${isAdmin ? `<button type="button" onclick="openGalleryWriteModal(${item.id})" class="text-[#2c6eb5] hover:underline font-bold">수정</button>` : ''}
                 <button type="button" onclick="requestDeletePost('gallery', ${item.id})" class="text-red-500 hover:underline">삭제</button>
               </div>
             </div>
           `).join('')}
         </div>`}
         <div class="flex justify-end pt-4 border-t border-[#eeeeee]">
-          <button type="button" onclick="openGalleryWriteModal()" class="bg-[#5c942a] text-white px-4 py-1.5 text-xs font-bold rounded">📷 사진 올리기 (비회원 가능)</button>
+          <button type="button" onclick="openGalleryWriteModal(null)" class="bg-[#5c942a] text-white px-4 py-1.5 text-xs font-bold rounded">📷 사진 올리기 (비회원 가능)</button>
         </div>
       `;
       container.innerHTML = renderCommunityLayout('gallery', '갤러리', html);
@@ -2943,46 +2989,75 @@
       openCommonModal(item.title, `
         <div class="space-y-3 text-xs">
           <div class="border overflow-hidden bg-[#f9f9f9]">${renderGalleryCardThumb(item)}</div>
-          <div class="flex justify-between text-gray-500 border-b pb-2"><span>작성자: ${escapeHtml(item.author)}</span><span>등록일: ${escapeHtml(item.date)}</span></div>
+          <div class="flex justify-between text-gray-500 border-b pb-2"><span>작성자: ${escapeHtml(item.author)}</span><span>작성일: ${escapeHtml(item.date)}</span></div>
           <p class="leading-relaxed text-[#333] whitespace-pre-line">${escapeHtml(item.desc)}</p>
+          ${isAdmin ? `<div class="flex justify-end gap-2 border-t pt-3"><button type="button" onclick="openGalleryWriteModal(${item.id})" class="bg-[#f59e0b] text-white font-bold px-3.5 py-1.5 rounded">✏️ 수정 (작성일 변경)</button><button type="button" onclick="closeCommonModal(); requestDeletePost('gallery', ${item.id})" class="bg-red-600 text-white font-bold px-3.5 py-1.5 rounded">삭제</button></div>` : ''}
         </div>
       `);
     }
 
-    function openGalleryWriteModal() {
-      tempPostImageKey = '';
-      openCommonModal('갤러리 사진 올리기 (임시 닉네임·비밀번호)', `
-        <form onsubmit="submitGalleryItem(event)" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <input id="galAuthor" type="text" required value="${isAdmin ? '관리자' : ''}" placeholder="닉네임 (임시 아이디)" class="border px-3 py-2" />
-            <input id="galPw" type="password" required value="" placeholder="비밀번호 (삭제용)" class="border px-3 py-2" />
+    function openGalleryWriteModal(editId = null) {
+      const item = (isAdmin && editId) ? GALLERY_POSTS.find(g => g.id === editId) : null;
+      const todayStr = getTodayDateStr();
+      tempPostImageKey = item ? (item.image || '') : '';
+      const imgSrc = ImageDB.get(tempPostImageKey);
+      openCommonModal(item ? '갤러리 게시물 수정 (관리자)' : '갤러리 사진 올리기 (임시 닉네임·비밀번호)', `
+        <form onsubmit="submitGalleryItem(event, ${item ? item.id : 'null'})" class="space-y-3 text-xs">
+          <div class="grid ${item ? 'grid-cols-1' : 'grid-cols-2'} gap-2">
+            <input id="galAuthor" type="text" required value="${item ? escapeHtml(item.author) : (isAdmin ? '관리자' : '')}" placeholder="닉네임 (임시 아이디)" class="border px-3 py-2" />
+            ${item ? '' : `<input id="galPw" type="password" ${isAdmin ? '' : 'required'} value="" placeholder="${isAdmin ? '비밀번호 (관리자는 비워도 됨)' : '비밀번호 (삭제용)'}" class="border px-3 py-2" />`}
           </div>
-          <input id="galNewTitle" type="text" required placeholder="제목" class="w-full border px-3 py-2" />
+          ${isAdmin ? `
+            <div>
+              <label class="block font-bold text-[#444] mb-1">작성일 <span class="font-normal text-gray-500">(변경하지 않으면 ${item ? '기존 작성일 유지' : '현재 날짜로 자동 등록'})</span></label>
+              <input id="galDate" type="date" value="${item ? escapeHtml(item.date) : todayStr}" data-default-date="${item ? escapeHtml(item.date) : todayStr}" class="w-full border px-3 py-2" />
+            </div>
+          ` : ''}
+          <input id="galNewTitle" type="text" required value="${item ? escapeHtml(item.title) : ''}" placeholder="제목" class="w-full border px-3 py-2" />
           <div class="border border-dashed p-3 bg-[#fafafa] space-y-2">
             ${renderSizeGuideBox('board_gallery')}
-            <label class="inline-block cursor-pointer bg-[#5c942a] text-white px-3 py-1.5 rounded font-bold">📷 사진 선택<input type="file" accept="image/*" class="hidden" onchange="handlePostImgUpload(event, 'galImgPrev')" /></label>
-            <div id="galImgPrev" class="text-gray-400 text-[11px]">사진을 선택하지 않으면 기본 그래픽이 등록됩니다.</div>
+            <div class="flex items-center gap-2">
+              <label class="inline-block cursor-pointer bg-[#5c942a] text-white px-3 py-1.5 rounded font-bold">📷 사진 선택<input type="file" accept="image/*" class="hidden" onchange="handlePostImgUpload(event, 'galImgPrev')" /></label>
+              ${imgSrc ? `<button type="button" onclick="tempPostImageKey=''; document.getElementById('galImgPrev').innerHTML='<span class=\'text-gray-400 text-[11px]\'>사진이 제거되었습니다.</span>';" class="text-red-600 underline text-[11px]">사진 지우기</button>` : ''}
+            </div>
+            <div id="galImgPrev" class="text-gray-400 text-[11px]">${imgSrc ? `<img src="${escapeHtml(imgSrc)}" class="max-h-36 rounded border" />` : '사진을 선택하지 않으면 기본 그래픽이 등록됩니다.'}</div>
           </div>
-          <textarea id="galNewDesc" rows="3" required placeholder="설명" class="w-full border px-3 py-2"></textarea>
-          <button type="submit" class="w-full bg-[#5c942a] text-white font-bold py-2.5">갤러리 등록</button>
+          <textarea id="galNewDesc" rows="3" required placeholder="설명" class="w-full border px-3 py-2">${item ? escapeHtml(item.desc) : ''}</textarea>
+          <button type="submit" class="w-full bg-[#5c942a] text-white font-bold py-2.5">${item ? '갤러리 수정 저장' : '갤러리 등록'}</button>
         </form>
       `);
     }
 
-    async function submitGalleryItem(e) {
+    async function submitGalleryItem(e, editId = null) {
       e.preventDefault();
-      const { error } = await supabaseClient.from('board_posts').insert({
-        board_type: 'gallery',
+      const dateInput = document.getElementById('galDate');
+      const selectedDate = dateInput ? dateInput.value.trim() : '';
+      const defaultDate = dateInput ? (dateInput.getAttribute('data-default-date') || '') : '';
+      const payload = {
         title: document.getElementById('galNewTitle').value.trim(),
         author: document.getElementById('galAuthor').value.trim(),
-        post_pw: document.getElementById('galPw').value.trim(),
-        theme: 'mom',
         content: document.getElementById('galNewDesc').value.trim(),
         image_url: tempPostImageKey
-      });
-      if (error) { showToast('갤러리 등록 중 오류가 발생했습니다.'); return; }
+      };
+      if (isAdmin && selectedDate && selectedDate !== defaultDate) {
+        const customIso = dateStrToKstIso(selectedDate);
+        if (customIso) payload.created_at = customIso;
+      }
+      let res;
+      if (editId && isAdmin) {
+        res = await supabaseClient.from('board_posts').update(payload).eq('id', editId);
+      } else {
+        const pwEl = document.getElementById('galPw');
+        res = await supabaseClient.from('board_posts').insert({
+          ...payload,
+          board_type: 'gallery',
+          post_pw: pwEl ? pwEl.value.trim() : '',
+          theme: 'mom'
+        });
+      }
+      if (res.error) { showToast(editId ? '갤러리 수정 중 오류가 발생했습니다.' : '갤러리 등록 중 오류가 발생했습니다.'); return; }
       await loadBoardPostsFromSupabase();
-      closeCommonModal(); showToast('갤러리에 사진이 등록되었습니다.'); navigateTo('gallery');
+      closeCommonModal(); showToast(editId ? '갤러리 게시물이 수정되었습니다.' : '갤러리에 사진이 등록되었습니다.'); navigateTo('gallery');
     }
 
     function requestDeletePost(type, id, extra = '') {
@@ -2990,7 +3065,7 @@
         if (!confirm('관리자 권한으로 삭제하시겠습니까?')) return;
         executeDeletePost(type, id, extra); return;
       }
-      if (type === 'notice') { showToast('공지사항은 관리자만 삭제할 수 있습니다.'); return; }
+      if (type === 'notice' || type === 'event') { showToast('관리자만 삭제할 수 있습니다.'); return; }
       openCommonModal('게시글 삭제 비밀번호 확인', `
         <form onsubmit="verifyDeletePostPw(event, '${type}', ${id}, '${extra}')" class="space-y-3 text-xs">
           <p class="text-gray-600">작성 시 설정한 비밀번호를 입력해 주세요.</p>
@@ -3025,32 +3100,240 @@
       showToast('삭제되었습니다.');
     }
 
-    function renderCommunityExtraPage(container, key) {
-      if (key === 'event') {
-        const evtImg = ImageDB.get(SITE_IMAGES.event_page_img);
-        container.innerHTML = renderCommunityLayout('event', '이벤트', `
-          <div class="relative editable-box border border-[#cbd672] bg-gradient-to-r from-[#eef5aa] to-[#d9ea8c] p-6 space-y-3">
-            <span class="bg-[#2a3b10] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(SITE_TEXT.eventPageBadge)}</span>
-            <h2 class="text-[20px] font-extrabold text-[#2a3b10]">${escapeHtml(SITE_TEXT.eventPageTitle)}</h2>
-            <p class="text-xs text-[#445622] leading-relaxed whitespace-pre-line">${escapeHtml(SITE_TEXT.eventPageBody)}</p>
-            ${evtImg ? `<img src="${escapeHtml(evtImg)}" class="w-full max-w-lg rounded border bg-white" />` : ''}
-            <div><button type="button" onclick="navigateTo('gallery')" class="bg-[#2a3b10] text-white text-xs font-bold px-4 py-2">갤러리 참여하기</button></div>
-            <button type="button" onclick="openCardEditModal('page_event')" class="admin-pencil absolute top-3 right-3">✏️ 이벤트 수정</button>
-          </div>
-        `);
-      } else {
-        container.innerHTML = renderCommunityLayout('partner', '제휴문의', `
-          <div class="relative editable-box border border-[#dcdcdc] p-6 space-y-3 text-xs">
-            <div class="bg-[#472b0f] text-white p-4">
-              <div class="text-base font-bold">${escapeHtml(SITE_TEXT.partnerPageTitle)}</div>
-              <div class="text-[#f2b84b] mt-1 font-bold">빠른상담: ${escapeHtml(SITE_TEXT.partnerTel1)} / ${escapeHtml(SITE_TEXT.partnerTel2)}</div>
-            </div>
-            <p class="text-gray-600 whitespace-pre-line">${escapeHtml(SITE_TEXT.partnerPageBody)}</p>
-            <button type="button" onclick="openQnaWriteModal('병원/산후조리원 제휴 문의')" class="bg-[#5c942a] text-white font-bold px-4 py-2 rounded">제휴 문의글 남기기</button>
-            <button type="button" onclick="openCardEditModal('page_partner')" class="admin-pencil absolute top-3 right-3">✏️ 문구 수정</button>
-          </div>
-        `);
+    // =========================================================================
+    // ★ 이벤트 게시판 (목록형 + 본문 상세보기 + 관리자 글쓰기/수정/작성일 변경)
+    // =========================================================================
+    function handleEventSearch(e) {
+      e.preventDefault();
+      eventSearchField = document.getElementById('eventSearchField')?.value || 'title';
+      eventSearchKeyword = (document.getElementById('eventSearchInput')?.value || '').trim();
+      renderEventPage(document.getElementById('subpageContainer'), null);
+    }
+
+    function resetEventSearch() {
+      eventSearchKeyword = '';
+      eventSearchField = 'title';
+      renderEventPage(document.getElementById('subpageContainer'), null);
+    }
+
+    function renderEventPage(container, postId = null) {
+      if (postId && typeof postId === 'number') {
+        renderEventDetailView(container, postId);
+        return;
       }
+      let list = [...EVENT_POSTS];
+      if (eventSearchKeyword) {
+        const kw = eventSearchKeyword.toLowerCase();
+        list = list.filter(p => eventSearchField === 'content'
+          ? (p.content || '').toLowerCase().includes(kw) || (p.title || '').toLowerCase().includes(kw)
+          : (p.title || '').toLowerCase().includes(kw)
+        );
+      }
+
+      const html = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1 text-[11.5px] text-[#666666]">
+          <div class="flex items-center gap-1">
+            <span>🔎</span>
+            <span>빠른 검색을 원하시면 오른쪽 빈칸을 작성·클릭 후 검색해주세요.</span>
+          </div>
+          <form onsubmit="handleEventSearch(event)" class="flex items-center gap-1">
+            <select id="eventSearchField" class="border border-[#cccccc] bg-white h-[26px] px-1.5 text-[11.5px]">
+              <option value="title" ${eventSearchField === 'title' ? 'selected' : ''}>글제목</option>
+              <option value="content" ${eventSearchField === 'content' ? 'selected' : ''}>제목+내용</option>
+            </select>
+            <input id="eventSearchInput" type="text" value="${escapeHtml(eventSearchKeyword)}" placeholder="검색어 입력" class="border border-[#cccccc] h-[26px] w-[130px] sm:w-[160px] px-2 text-[11.5px]" />
+            <button type="submit" class="border border-[#bbbbbb] bg-[#f5f5f5] hover:bg-[#eaeaea] text-[#333] h-[26px] px-3 text-[11.5px] font-bold">검색</button>
+          </form>
+        </div>
+
+        <table class="board-table">
+          <thead>
+            <tr>
+              <th class="w-12">번호</th>
+              <th>제목</th>
+              <th class="w-20">작성자</th>
+              <th class="w-24">작성일</th>
+              <th class="w-16">조회수</th>
+              ${isAdmin ? '<th class="w-24">관리</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${list.length === 0 ? `<tr><td colspan="${isAdmin ? 6 : 5}" class="text-center py-10 text-gray-400">${eventSearchKeyword ? '검색 결과가 없습니다.' : '등록된 이벤트 게시글이 없습니다.'}</td></tr>` : list.map(post => `
+              <tr>
+                <td class="text-center">${post.no}</td>
+                <td onclick="viewEventPost(${post.id})" class="cursor-pointer hover:underline text-[#333]">
+                  ${escapeHtml(post.title)} ${post.image ? '<span class="text-[#5c942a] text-[11px]">🖼</span>' : ''}
+                </td>
+                <td class="text-center">${escapeHtml(post.author)}</td>
+                <td class="text-center">${escapeHtml(post.date)}</td>
+                <td class="text-center">${post.views}</td>
+                ${isAdmin ? `<td class="text-center space-x-1.5"><button type="button" onclick="openEventWriteModal(${post.id})" class="text-[#2c6eb5] hover:underline font-bold text-[11px]">수정</button><button type="button" onclick="requestDeletePost('event', ${post.id})" class="text-red-600 hover:underline font-bold text-[11px]">삭제</button></td>` : ''}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="resetEventSearch()" class="border border-[#cccccc] bg-[#f8f8f8] hover:bg-[#eeeeee] text-[#444] px-3.5 py-1.5 text-xs font-bold">목록</button>
+          ${isAdmin ? `<button type="button" onclick="openEventWriteModal(null)" class="bg-[#5c942a] hover:bg-[#4b7a21] text-white px-4 py-1.5 text-xs font-bold rounded">✏️ 이벤트 글쓰기 (관리자)</button>` : ''}
+        </div>
+      `;
+      container.innerHTML = renderCommunityLayout('event', '이벤트', html);
+    }
+
+    function viewEventPost(id) {
+      const post = EVENT_POSTS.find(p => p.id === id);
+      if (!post) return;
+      post.views = (post.views || 0) + 1;
+      if (isAdmin) {
+        supabaseClient.from('board_posts').update({ views: post.views }).eq('id', id).then(() => {});
+      }
+      renderEventDetailView(document.getElementById('subpageContainer'), id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderEventDetailView(container, id) {
+      const idx = EVENT_POSTS.findIndex(p => p.id === id);
+      if (idx < 0) {
+        renderEventPage(container, null);
+        return;
+      }
+      const post = EVENT_POSTS[idx];
+      const prevPost = idx > 0 ? EVENT_POSTS[idx - 1] : null;
+      const nextPost = idx < EVENT_POSTS.length - 1 ? EVENT_POSTS[idx + 1] : null;
+      const imgSrc = ImageDB.get(post.image);
+
+      const html = `
+        <div class="border-t-2 border-[#555555] bg-white">
+          <div class="bg-[#fafafa] border-b border-[#dcdcdc] px-4 py-3 text-[14.5px] font-bold text-[#222222]">
+            ${escapeHtml(post.title)}
+          </div>
+          <div class="border-b border-[#e5e5e5] px-4 py-2.5 text-[11.5px] text-[#666666] flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>작성자 : <strong class="text-[#333]">${escapeHtml(post.author)}</strong></span>
+            <span class="text-gray-300">|</span>
+            <span>작성일 : ${escapeHtml(post.date)}</span>
+            <span class="text-gray-300">|</span>
+            <span>조회수 : ${post.views}</span>
+          </div>
+          <div class="px-4 py-7 min-h-[200px] text-[13px] leading-[1.95] text-[#333333] border-b border-[#dcdcdc] space-y-4">
+            ${imgSrc ? `<div class="text-center"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(post.title)}" class="max-w-full mx-auto rounded border" /></div>` : ''}
+            <div class="whitespace-pre-line">${escapeHtml(post.content)}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" onclick="navigateTo('event')" class="border border-[#cccccc] bg-[#f8f8f8] hover:bg-[#eeeeee] text-[#444] px-4 py-1.5 text-xs font-bold">목록</button>
+          ${isAdmin ? `
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openEventWriteModal(${post.id})" class="bg-[#f59e0b] hover:bg-[#d97706] text-white px-3.5 py-1.5 text-xs font-bold rounded">✏️ 수정 (작성일 변경)</button>
+              <button type="button" onclick="requestDeletePost('event', ${post.id})" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-1.5 text-xs font-bold rounded">삭제</button>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="border-t border-b border-[#dcdcdc] divide-y divide-[#e8e8e8] text-[12px] text-[#555555] mt-4">
+          ${prevPost ? `
+            <div onclick="viewEventPost(${prevPost.id})" class="cursor-pointer hover:bg-[#fafafa] px-3.5 py-2.5 flex items-center gap-3">
+              <span class="text-[#777] font-bold shrink-0">▲ 이전글</span>
+              <span class="truncate text-[#333] hover:underline">${escapeHtml(prevPost.title)}</span>
+            </div>
+          ` : ''}
+          ${nextPost ? `
+            <div onclick="viewEventPost(${nextPost.id})" class="cursor-pointer hover:bg-[#fafafa] px-3.5 py-2.5 flex items-center gap-3">
+              <span class="text-[#777] font-bold shrink-0">▼ 다음글</span>
+              <span class="truncate text-[#333] hover:underline">${escapeHtml(nextPost.title)}</span>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      container.innerHTML = renderCommunityLayout('event', '이벤트', html);
+    }
+
+    function openEventWriteModal(editId = null) {
+      if (!isAdmin) return;
+      const post = editId ? EVENT_POSTS.find(p => p.id === editId) : null;
+      const todayStr = getTodayDateStr();
+      tempPostImageKey = post ? (post.image || '') : '';
+      const imgSrc = ImageDB.get(tempPostImageKey);
+
+      openCommonModal(post ? '이벤트 게시글 수정 (관리자)' : '이벤트 게시글 작성 (관리자)', `
+        <form onsubmit="submitEventPost(event, ${post ? post.id : 'null'})" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold text-[#444] mb-1">이벤트 제목</label>
+            <input id="eventTitle" type="text" required value="${post ? escapeHtml(post.title) : ''}" placeholder="예: 2026년 봄 할인행사 합니다~" class="w-full border px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-[#444] mb-1">작성자</label>
+              <input id="eventAuthor" type="text" required value="${post ? escapeHtml(post.author) : '관리자'}" class="w-full border px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-[#444] mb-1">작성일 <span class="font-normal text-gray-500">(${post ? '변경 가능' : '미변경 시 오늘'})</span></label>
+              <input id="eventDate" type="date" value="${post ? escapeHtml(post.date) : todayStr}" data-default-date="${post ? escapeHtml(post.date) : todayStr}" class="w-full border px-3 py-2" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-[#444] mb-1">이벤트 내용</label>
+            <textarea id="eventContent" rows="7" required placeholder="할인 내용, 참여 방법, 연락처 등을 입력해 주세요." class="w-full border px-3 py-2 leading-relaxed">${post ? escapeHtml(post.content) : ''}</textarea>
+          </div>
+          <div class="space-y-1.5">
+            ${renderSizeGuideBox('board_post')}
+            <div class="flex items-center gap-2">
+              <label class="inline-block cursor-pointer bg-gray-100 border px-3 py-1.5 rounded font-bold">📷 사진 첨부 (선택)<input type="file" accept="image/*" class="hidden" onchange="handlePostImgUpload(event, 'eventImgPrev')" /></label>
+              ${imgSrc ? `<button type="button" onclick="tempPostImageKey=''; document.getElementById('eventImgPrev').innerHTML='';" class="text-red-600 underline text-[11px]">첨부사진 지우기</button>` : ''}
+            </div>
+            <div id="eventImgPrev">${imgSrc ? `<img src="${escapeHtml(imgSrc)}" class="max-h-36 rounded border" />` : ''}</div>
+          </div>
+          <button type="submit" class="w-full bg-[#5c942a] hover:bg-[#4b7a21] text-white font-bold py-2.5">${post ? '이벤트 수정 저장' : '이벤트 등록'}</button>
+        </form>
+      `);
+    }
+
+    async function submitEventPost(e, editId = null) {
+      e.preventDefault();
+      const dateInput = document.getElementById('eventDate');
+      const selectedDate = dateInput ? dateInput.value.trim() : '';
+      const defaultDate = dateInput ? (dateInput.getAttribute('data-default-date') || '') : '';
+      const payload = {
+        title: document.getElementById('eventTitle').value.trim(),
+        author: (document.getElementById('eventAuthor').value || '관리자').trim(),
+        content: document.getElementById('eventContent').value.trim(),
+        image_url: tempPostImageKey
+      };
+      if (selectedDate && selectedDate !== defaultDate) {
+        const customIso = dateStrToKstIso(selectedDate);
+        if (customIso) payload.created_at = customIso;
+      }
+      let res;
+      if (editId) {
+        res = await supabaseClient.from('board_posts').update(payload).eq('id', editId);
+      } else {
+        res = await supabaseClient.from('board_posts').insert({ ...payload, board_type: 'event' });
+      }
+      if (res.error) {
+        console.error('Event save error:', res.error);
+        showToast(editId ? '이벤트 수정에 실패했습니다.' : '이벤트 등록에 실패했습니다.');
+        return;
+      }
+      await loadBoardPostsFromSupabase();
+      closeCommonModal();
+      showToast(editId ? '이벤트가 수정되었습니다.' : '이벤트가 등록되었습니다.');
+      if (editId) renderEventDetailView(document.getElementById('subpageContainer'), editId);
+      else navigateTo('event');
+    }
+
+    function renderCommunityExtraPage(container, key) {
+      container.innerHTML = renderCommunityLayout('partner', '제휴문의', `
+        <div class="relative editable-box border border-[#dcdcdc] p-6 space-y-3 text-xs">
+          <div class="bg-[#472b0f] text-white p-4">
+            <div class="text-base font-bold">${escapeHtml(SITE_TEXT.partnerPageTitle)}</div>
+            <div class="text-[#f2b84b] mt-1 font-bold">빠른상담: ${escapeHtml(SITE_TEXT.partnerTel1)} / ${escapeHtml(SITE_TEXT.partnerTel2)}</div>
+          </div>
+          <p class="text-gray-600 whitespace-pre-line">${escapeHtml(SITE_TEXT.partnerPageBody)}</p>
+          <button type="button" onclick="openQnaWriteModal('병원/산후조리원 제휴 문의')" class="bg-[#5c942a] text-white font-bold px-4 py-2 rounded">제휴 문의글 남기기</button>
+          <button type="button" onclick="openCardEditModal('page_partner')" class="admin-pencil absolute top-3 right-3">✏️ 문구 수정</button>
+        </div>
+      `);
     }
 
     function renderAboutPage(container) {
