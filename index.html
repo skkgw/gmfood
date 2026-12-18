@@ -499,7 +499,7 @@
       <div class="relative editable-box flex-1 text-[11.5px] leading-relaxed text-[#666666] space-y-0.5 p-1.5">
         <p id="txt_footerLine1"></p>
         <p id="txt_footerLine2"></p>
-        <p id="txt_footerCopy" class="text-[#888888] pt-1"></p>
+        <p id="txt_footerCopy" onclick="handleFooterAdminTrigger()" class="text-[#888888] pt-1 select-none"></p>
         <button type="button" onclick="event.stopPropagation(); openFooterEditModal()" class="admin-pencil absolute -top-2 right-0">✏️ 사업자 정보 수정</button>
       </div>
 
@@ -2054,9 +2054,7 @@
              <button type="button" onclick="requestAdminLogout()" class="hover:underline">로그아웃</button>
              <span class="text-white/40">·</span>
              <button type="button" onclick="navigateTo('notice')" class="hover:underline">고객센터</button>`
-          : `<button type="button" onclick="navigateTo('login')" class="hover:underline">관리자 로그인</button>
-             <span class="text-white/40">·</span>
-             <button type="button" onclick="navigateTo('qna')" class="hover:underline">묻고답하기(비회원)</button>
+          : `<button type="button" onclick="navigateTo('qna')" class="hover:underline">묻고답하기(비회원)</button>
              <span class="text-white/40">·</span>
              <button type="button" onclick="navigateTo('notice')" class="hover:underline">고객센터</button>
              <span class="text-white/40">·</span>
@@ -2065,8 +2063,25 @@
       if (mobileEl) {
         mobileEl.innerHTML = isAdmin
           ? `<button type="button" onclick="requestAdminLogout()" class="text-[#f3df5e] font-bold">관리자 로그아웃</button>`
-          : `<button type="button" onclick="navigateTo('login')" class="hover:underline">관리자</button><span>·</span><button type="button" onclick="navigateTo('qna')" class="hover:underline">문의</button>`;
+          : `<button type="button" onclick="navigateTo('qna')" class="hover:underline">문의</button><span>·</span><button type="button" onclick="navigateTo('notice')" class="hover:underline">고객센터</button>`;
       }
+    }
+
+    // ★ 숨김 관리자 진입: 하단 푸터 저작권 문구(Copyright...) 3번 연속 클릭 시 관리자 로그인 화면 열림
+    let footerAdminClickCount = 0;
+    let footerAdminClickTimer = null;
+    function handleFooterAdminTrigger() {
+      if (isAdmin) return;
+      footerAdminClickCount += 1;
+      if (footerAdminClickTimer) clearTimeout(footerAdminClickTimer);
+      if (footerAdminClickCount >= 3) {
+        footerAdminClickCount = 0;
+        navigateTo('login');
+        return;
+      }
+      footerAdminClickTimer = setTimeout(() => {
+        footerAdminClickCount = 0;
+      }, 1200);
     }
 
     function renderFloatingTodayView() {
