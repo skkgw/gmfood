@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta id="siteViewportMeta" name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>대자연식품 - 산모와 아가의 빠른 쾌유를 위한 건강식품</title>
   <meta name="description" content="울산·경남 영남알프스 청정 재료로 정성껏 달여낸 대자연식품. 엄마튼튼, 아가튼튼, 참붕어·흑염소·장어엑기스, 호박즙, 푸룬주스 안내." />
   <meta property="og:type" content="website" />
@@ -140,6 +140,13 @@
     body.admin-editing .editable-box:hover {
       outline: 2px solid #f59e0b;
     }
+    /* ★ 모바일 전용 스타일 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 767px) {
+      .board-table { font-size: 11.5px; }
+      .board-table th, .board-table td { padding: 8px 4px; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -175,9 +182,49 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 1. 최상단 유틸리티 바 -->
+  <!-- 0-2. ★ 모바일 전용 상단 헤더 & 가로 탭 메뉴 (스마트폰 접속 시 자동 표시) -->
   <!-- ===================================================================== -->
-  <div class="w-full bg-[#5c573e] text-white text-[11.5px]">
+  <header id="mobileTopHeader" class="md:hidden sticky top-0 z-40 bg-white border-b border-[#dcdcdc] shadow-sm">
+    <div class="px-3.5 h-[52px] flex items-center justify-between gap-2">
+      <div class="relative editable-box inline-flex items-center">
+        <div role="button" tabindex="0" onclick="navigateTo('home')" id="mobileLogoSlot" class="cursor-pointer flex items-center select-none"></div>
+        <button type="button" onclick="event.stopPropagation(); openImageSlotModal('logo_header', '상단 회사 로고 이미지 변경', true)" class="admin-pencil absolute -top-2 -right-3">✏️</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="toggleMobileSearch()" aria-label="검색" class="w-9 h-9 rounded-full bg-[#f4f4f4] text-[#333] flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        </button>
+        <a id="mobileHeaderCallLink" href="tel:052-211-7117" class="bg-[#5c942a] text-white text-[11.5px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
+          <span>📞</span><span>전화주문</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 모바일 펼침 검색창 -->
+    <form id="mobileSearchDrawer" onsubmit="handleMobileSearch(event)" class="hidden px-3.5 pb-2.5">
+      <div class="flex items-center border border-[#5c942a] rounded overflow-hidden bg-white">
+        <input id="mobileSearchInput" type="text" placeholder="상품명 검색 (예: 엄마튼튼, 호박즙)" class="flex-1 h-[34px] px-3 text-xs focus:outline-none" />
+        <button type="submit" class="bg-[#5c942a] text-white text-xs font-bold px-3.5 h-[34px]">검색</button>
+      </div>
+    </form>
+
+    <!-- 모바일 전용 가로 스크롤 탭 메뉴 -->
+    <nav aria-label="모바일 메뉴" class="flex items-center overflow-x-auto no-scrollbar border-t border-[#eeeeee] bg-[#fafaf8] px-1.5">
+      <button type="button" data-mnav="home" onclick="navigateTo('home')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-[#5c942a] text-[#5c942a]">홈</button>
+      <button type="button" data-mnav="products" onclick="navigateTo('products')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">상품안내</button>
+      <button type="button" data-mnav="about" onclick="navigateTo('about')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">회사소개</button>
+      <button type="button" data-mnav="event" onclick="navigateTo('event')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">이벤트</button>
+      <button type="button" data-mnav="qna" onclick="navigateTo('qna')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">묻고답하기</button>
+      <button type="button" data-mnav="gallery" onclick="navigateTo('gallery')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">갤러리</button>
+      <button type="button" data-mnav="notice" onclick="navigateTo('notice')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">공지사항</button>
+      <button type="button" data-mnav="location" onclick="navigateTo('location')" class="m-nav-item shrink-0 px-3 py-2.5 text-[12.5px] font-bold border-b-2 border-transparent text-[#444]">오시는길</button>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 1. 최상단 유틸리티 바 (PC 전용) -->
+  <!-- ===================================================================== -->
+  <div class="hidden md:block w-full bg-[#5c573e] text-white text-[11.5px]">
     <div class="site-container flex items-center justify-between h-[34px]">
       <div class="flex items-center gap-3">
         <button type="button" onclick="showToast('Ctrl + D 키를 눌러 대자연식품을 즐겨찾기에 추가해 보세요!')" class="text-[#f3df5e] font-bold hover:underline">
@@ -205,7 +252,7 @@
   <!-- ===================================================================== -->
   <!-- 2. 메인 헤더 (우리 회사 로고 + GNB 메뉴 + 우측 미니배너) -->
   <!-- ===================================================================== -->
-  <header class="w-full bg-white border-b border-[#dcdcdc]">
+  <header class="hidden md:block w-full bg-white border-b border-[#dcdcdc]">
     <div class="site-container py-3.5 flex flex-wrap items-center justify-between gap-3">
       <!-- ★ 회사 상단 로고 (이미지 직접 업로드 가능) -->
       <div class="relative editable-box inline-flex items-center p-1">
@@ -259,7 +306,13 @@
   <main class="flex-1 w-full bg-white">
 
     <!-- ===================== [VIEW 1: 메인 홈 페이지] ===================== -->
-    <section id="homePageView" class="site-container py-5 space-y-6">
+    <section id="homePageView" class="w-full">
+
+      <!-- ★ [모바일 전용 홈 화면] (스마트폰 접속 시 자동 표시, 모든 데이터 PC와 실시간 연동) -->
+      <div id="mobileHomeView" class="md:hidden pb-4 space-y-4 bg-[#f5f6f3]"></div>
+
+      <!-- ★ [PC 전용 홈 화면] (기존 레이아웃 100% 유지) -->
+      <div id="pcHomeWrapper" class="hidden md:block site-container py-5 space-y-6">
 
       <!-- 4-1. 상단 히어로 영역 -->
       <div data-section-id="sec_hero" data-section-label="1. 메인 슬라이더 및 대표상품 4종" class="home-reorder-section relative">
@@ -301,8 +354,8 @@
           <div class="border-t-2 border-[#8b1e1e] border-b border-[#e2e2e2] divide-y divide-[#e5e5e5] flex flex-col">
             <div role="button" onclick="openProductDetail('goat')" class="relative editable-box cursor-pointer flex-1 flex items-center justify-between py-4 px-3 hover:bg-[#fafafa] transition text-left gap-3">
               <div class="space-y-1.5">
-                <h3 id="txt_midGoatTitle" class="text-[16px] font-bold text-[#222222]">흑염소엑기스</h3>
-                <p id="txt_midGoatDesc" class="text-[11px] text-[#666666] leading-relaxed"></p>
+                <h3 id="txt_midGoatTitle" class="text-[16px] font-bold text-[#222222] whitespace-pre-line">흑염소엑기스</h3>
+                <p id="txt_midGoatDesc" class="text-[11px] text-[#666666] leading-relaxed whitespace-pre-line"></p>
               </div>
               <div id="homeThumbGoat" class="w-[86px] h-[72px] shrink-0 overflow-hidden"></div>
               <button type="button" onclick="event.stopPropagation(); openCardEditModal('mid_goat')" class="admin-pencil absolute top-1.5 right-1.5">✏️ 수정</button>
@@ -310,8 +363,8 @@
 
             <div role="button" onclick="openProductDetail('eel')" class="relative editable-box cursor-pointer flex-1 flex items-center justify-between py-4 px-3 hover:bg-[#fafafa] transition text-left gap-3">
               <div class="space-y-1.5">
-                <h3 id="txt_midEelTitle" class="text-[16px] font-bold text-[#b82520]">장어엑기스</h3>
-                <p id="txt_midEelDesc" class="text-[11px] text-[#666666] leading-relaxed"></p>
+                <h3 id="txt_midEelTitle" class="text-[16px] font-bold text-[#b82520] whitespace-pre-line">장어엑기스</h3>
+                <p id="txt_midEelDesc" class="text-[11px] text-[#666666] leading-relaxed whitespace-pre-line"></p>
               </div>
               <div id="homeThumbEel" class="w-[86px] h-[72px] shrink-0 overflow-hidden"></div>
               <button type="button" onclick="event.stopPropagation(); openCardEditModal('mid_eel')" class="admin-pencil absolute top-1.5 right-1.5">✏️ 수정</button>
@@ -324,9 +377,9 @@
             <div class="px-2 pt-3 space-y-1.5">
               <div class="flex items-center gap-1.5 text-[14px] font-bold text-[#333333]">
                 <span class="w-5 h-5 rounded-full bg-[#5c6f3e] text-white inline-flex items-center justify-center text-[10px]">🌿</span>
-                <span id="txt_midAlpsTitle">대자연식품</span>
+                <span id="txt_midAlpsTitle" class="whitespace-pre-line">대자연식품</span>
               </div>
-              <p id="txt_midAlpsDesc" class="text-[11.5px] text-[#666666] leading-relaxed"></p>
+              <p id="txt_midAlpsDesc" class="text-[11.5px] text-[#666666] leading-relaxed whitespace-pre-line"></p>
             </div>
             <button type="button" onclick="event.stopPropagation(); openCardEditModal('mid_alps')" class="admin-pencil absolute top-2 right-2">✏️ 사진·문구</button>
           </div>
@@ -337,9 +390,9 @@
             <div class="px-2 pt-3 space-y-1.5">
               <div class="flex items-center gap-1.5 text-[14px] font-bold text-[#333333]">
                 <span class="w-5 h-5 rounded-full bg-[#555555] text-white inline-flex items-center justify-center text-[10px]">📷</span>
-                <span id="txt_midGalTitle">대자연식품 갤러리</span>
+                <span id="txt_midGalTitle" class="whitespace-pre-line">대자연식품 갤러리</span>
               </div>
-              <p id="txt_midGalDesc" class="text-[11.5px] text-[#666666] leading-relaxed"></p>
+              <p id="txt_midGalDesc" class="text-[11.5px] text-[#666666] leading-relaxed whitespace-pre-line"></p>
             </div>
             <button type="button" onclick="event.stopPropagation(); openCardEditModal('mid_gallery')" class="admin-pencil absolute top-2 right-2">✏️ 사진·문구</button>
           </div>
@@ -353,8 +406,8 @@
             <!-- 좌측 산모·아가 배너 -->
             <div class="lg:col-span-4 relative editable-box bg-gradient-to-br from-[#eef2f6] to-[#dfe6ee] p-5 flex flex-col justify-between min-h-[210px] border-b lg:border-b-0 lg:border-r border-[#e5e5e5] overflow-hidden">
               <div class="relative z-10">
-                <div id="txt_bestStripSub" class="text-[15px] font-bold text-[#5c942a]">산모와 아가의</div>
-                <div id="txt_bestStripTitle" class="text-[18px] font-extrabold text-[#2d3a24] leading-snug mt-0.5">빠른쾌유를 위한 건강식품!</div>
+                <div id="txt_bestStripSub" class="text-[15px] font-bold text-[#5c942a] whitespace-pre-line">산모와 아가의</div>
+                <div id="txt_bestStripTitle" class="text-[18px] font-extrabold text-[#2d3a24] leading-snug mt-0.5 whitespace-pre-line">빠른쾌유를 위한 건강식품!</div>
               </div>
               <div id="homeStripFamilySvg" class="w-full h-[135px] mt-2 overflow-hidden"></div>
               <button type="button" onclick="event.stopPropagation(); openCardEditModal('best_strip')" class="admin-pencil absolute top-2 right-2">✏️ 사진·문구</button>
@@ -372,9 +425,9 @@
           <!-- 좌측: 이벤트 배너 -->
           <div role="button" onclick="navigateTo('event')" class="lg:col-span-8 relative editable-box cursor-pointer bg-gradient-to-r from-[#e3ec8e] via-[#eff4a8] to-[#b8d96c] border border-[#cbd672] p-5 sm:px-7 flex items-center justify-between gap-4 overflow-hidden min-h-[145px]">
             <div class="space-y-1.5 relative z-10">
-              <div id="txt_eventTop" class="text-[12px] font-bold text-[#4a661a]">대자연식품</div>
-              <h3 id="txt_eventTitle" class="text-[22px] sm:text-[26px] font-extrabold text-[#2a3b10] tracking-tight leading-tight">신생아 탄생 축하 이벤트</h3>
-              <p id="txt_eventDesc" class="text-[12px] text-[#4c5b2a]"></p>
+              <div id="txt_eventTop" class="text-[12px] font-bold text-[#4a661a] whitespace-pre-line">대자연식품</div>
+              <h3 id="txt_eventTitle" class="text-[22px] sm:text-[26px] font-extrabold text-[#2a3b10] tracking-tight leading-tight whitespace-pre-line">신생아 탄생 축하 이벤트</h3>
+              <p id="txt_eventDesc" class="text-[12px] text-[#4c5b2a] whitespace-pre-line"></p>
               <div class="pt-2">
                 <span class="inline-block bg-[#253612] text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full">자세히보기 &gt;</span>
               </div>
@@ -386,7 +439,7 @@
           <!-- 우측: 제휴문의 배너 -->
           <div role="button" onclick="navigateTo('partner')" class="lg:col-span-4 relative editable-box cursor-pointer bg-gradient-to-br from-[#472b0f] to-[#2c1907] text-white p-5 flex items-center justify-between gap-3 min-h-[145px]">
             <div class="space-y-1.5">
-              <h3 id="txt_partnerTitle" class="text-[20px] font-bold text-white">제휴문의</h3>
+              <h3 id="txt_partnerTitle" class="text-[20px] font-bold text-white whitespace-pre-line">제휴문의</h3>
               <p id="txt_partnerDesc" class="text-[11.5px] text-[#e8d5bd] leading-snug whitespace-pre-line"></p>
               <div class="pt-2 text-[12px] font-bold text-[#f2b84b] leading-relaxed">
                 빠른상담 : <span id="txt_partnerTel1">052-211-7117</span><br />
@@ -408,7 +461,7 @@
               <div id="txt_csTitle" class="text-[14px] font-bold text-[#222222]">고객만족센터</div>
               <div class="text-[11.5px] text-[#666666] leading-relaxed">
                 전화번호 : <strong id="txt_csPhone" class="text-[#333]">052-211-7117</strong><br />
-                운영시간 : <span id="txt_csHours">평일 AM09:00 ~ PM06:00</span>
+                운영시간 : <span id="txt_csHours" class="whitespace-pre-line">평일 AM09:00 ~ PM06:00</span>
               </div>
             </div>
             <div id="iconBox_cs" class="w-11 h-11 shrink-0 flex items-center justify-center overflow-hidden"></div>
@@ -433,8 +486,8 @@
             <div class="space-y-1">
               <div id="txt_locTitle" class="text-[14px] font-bold text-[#222222]">오시는길</div>
               <div class="text-[11.5px] text-[#666666] leading-relaxed">
-                <span id="txt_locSub">대자연건강식품으로 오시는길을 안내해 드립니다.</span><br />
-                주소 : <span id="txt_locAddrShort">울산광역시 울주군 범서읍 선상리 631</span>
+                <span id="txt_locSub" class="whitespace-pre-line">대자연건강식품으로 오시는길을 안내해 드립니다.</span><br />
+                주소 : <span id="txt_locAddrShort" class="whitespace-pre-line">울산광역시 울주군 범서읍 선상리 631</span>
               </div>
             </div>
             <div id="iconBox_loc" class="w-11 h-11 shrink-0 flex items-center justify-center overflow-hidden"></div>
@@ -453,6 +506,7 @@
         </div>
       </div>
 
+      </div>
     </section>
 
     <!-- ===================== [VIEW 2: 서브 페이지 공통 영역] ===================== -->
@@ -469,7 +523,7 @@
   <!-- ===================================================================== -->
   <!-- 5. 푸터 (하단 로고 + 사업자 정보 + 인증 마크 모두 연필 수정 가능) -->
   <!-- ===================================================================== -->
-  <footer class="bg-white border-t border-[#dcdcdc] text-[#666666] text-[12px] mt-10">
+  <footer class="bg-white border-t border-[#dcdcdc] text-[#666666] text-[12px] mt-8 md:mt-10 pb-[68px] md:pb-0">
     <div class="border-b border-[#e2e2e2] bg-[#f0efe9]">
       <div class="site-container py-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px]">
         <button type="button" onclick="navigateTo('about')" class="hover:underline">대자연건강식품소개</button>
@@ -497,9 +551,9 @@
 
       <!-- 하단 사업자 정보 텍스트 -->
       <div class="relative editable-box flex-1 text-[11.5px] leading-relaxed text-[#666666] space-y-0.5 p-1.5">
-        <p id="txt_footerLine1"></p>
-        <p id="txt_footerLine2"></p>
-        <p id="txt_footerCopy" onclick="handleFooterAdminTrigger()" class="text-[#888888] pt-1 select-none"></p>
+        <p id="txt_footerLine1" class="whitespace-pre-line"></p>
+        <p id="txt_footerLine2" class="whitespace-pre-line"></p>
+        <p id="txt_footerCopy" onclick="handleFooterAdminTrigger()" class="text-[#888888] pt-1 select-none whitespace-pre-line"></p>
         <button type="button" onclick="event.stopPropagation(); openFooterEditModal()" class="admin-pencil absolute -top-2 right-0">✏️ 사업자 정보 수정</button>
       </div>
 
@@ -509,7 +563,31 @@
         <button type="button" onclick="event.stopPropagation(); openImageSlotModal('escrow_logo', '하단 인증 마크(에스크로/HACCP 등) 변경', true)" class="admin-pencil absolute -top-2 -right-2">✏️ 마크</button>
       </div>
     </div>
+    <div class="border-t border-[#eeeeee] py-2.5 text-center bg-[#fafafa]">
+      <button type="button" id="toggleViewModeBtn" onclick="togglePcMobileView()" class="border border-[#cccccc] bg-white text-[#555555] text-[11px] font-bold px-3.5 py-1 rounded">🖥️ PC버전 보기</button>
+    </div>
   </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 5-2. ★ 모바일 전용 하단 고정 탭바 (쇼핑몰 앱 스타일) -->
+  <!-- ===================================================================== -->
+  <nav id="mobileBottomBar" aria-label="모바일 하단 메뉴" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#dcdcdc] shadow-[0_-2px_10px_rgba(0,0,0,0.06)] grid grid-cols-5 h-[58px]">
+    <button type="button" data-mbnav="home" onclick="navigateTo('home')" class="m-bottom-item flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold text-[#5c942a]">
+      <span class="text-[17px] leading-none">🏠</span><span>홈</span>
+    </button>
+    <button type="button" data-mbnav="products" onclick="navigateTo('products')" class="m-bottom-item flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#555]">
+      <span class="text-[17px] leading-none">📦</span><span>상품안내</span>
+    </button>
+    <button type="button" data-mbnav="qna" onclick="navigateTo('qna')" class="m-bottom-item flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#555]">
+      <span class="text-[17px] leading-none">💬</span><span>문의</span>
+    </button>
+    <button type="button" data-mbnav="event" onclick="navigateTo('event')" class="m-bottom-item flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#555]">
+      <span class="text-[17px] leading-none">🎉</span><span>이벤트</span>
+    </button>
+    <a id="mobileBottomCallLink" href="tel:052-211-7117" class="flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold text-white bg-[#d63229]">
+      <span class="text-[17px] leading-none">📞</span><span>전화주문</span>
+    </a>
+  </nav>
 
   <!-- ===================================================================== -->
   <!-- 6. 공통 모달 & 토스트 -->
@@ -1220,8 +1298,8 @@
           <div class="relative z-10 p-6 sm:p-8 pt-10 max-w-[360px]">
             <div class="${ht.boxBg || 'bg-black/45'} backdrop-blur-[1px] px-5 py-5 text-white">
               <div class="w-5 h-[2px] bg-white mb-2.5"></div>
-              <h2 class="text-[26px] sm:text-[31px] font-bold tracking-tight leading-tight">${escapeHtml(ht.title)}</h2>
-              <p class="text-[12.5px] text-white/90 mt-2">${escapeHtml(ht.desc)}</p>
+              <h2 class="text-[26px] sm:text-[31px] font-bold tracking-tight leading-tight whitespace-pre-line">${escapeHtml(ht.title)}</h2>
+              <p class="text-[12.5px] text-white/90 mt-2 whitespace-pre-line">${escapeHtml(ht.desc)}</p>
             </div>
           </div>
         </div>
@@ -1236,8 +1314,8 @@
         return `
           <div role="button" onclick="openProductDetail('${qb.id}')" class="relative editable-box cursor-pointer flex-1 flex items-center justify-between px-4 py-3 hover:bg-[#fafafa] transition text-left gap-2">
             <div class="space-y-1 pr-1">
-              <div class="text-[19px] font-bold tracking-tight" style="color:${escapeHtml(qb.color)}">${escapeHtml(qb.title)}</div>
-              <p class="text-[11px] text-[#666666] leading-snug">${escapeHtml(qb.desc)}</p>
+              <div class="text-[19px] font-bold tracking-tight whitespace-pre-line" style="color:${escapeHtml(qb.color)}">${escapeHtml(qb.title)}</div>
+              <p class="text-[11px] text-[#666666] leading-snug whitespace-pre-line">${escapeHtml(qb.desc)}</p>
             </div>
             <div class="w-[82px] h-[68px] shrink-0 flex items-center justify-center overflow-hidden">${thumbHtml}</div>
             <button type="button" onclick="event.stopPropagation(); openQuickBannerEditModal(${i})" class="admin-pencil absolute top-1.5 right-1.5">✏️ 수정</button>
@@ -1334,6 +1412,212 @@
       setTxt('txt_footerLine1', SITE_TEXT.footerLine1);
       setTxt('txt_footerLine2', SITE_TEXT.footerLine2);
       setTxt('txt_footerCopy', SITE_TEXT.footerCopy);
+
+      // 13) ★ 모바일 전용 헤더 로고 · 전화 링크 · 모바일 전용 홈 화면 동기화
+      const defaultMobileLogo = `<span class="font-brush text-[30px] leading-none tracking-tight"><span class="text-[#e66a1f]">대</span><span class="text-[#5c942a]">자</span><span class="text-[#222222]">연</span><span class="text-[#5c942a]">식</span><span class="text-[#c83e2b]">품</span></span>`;
+      setHtml('mobileLogoSlot', renderImgOrFallback(SITE_IMAGES.logo_header, '대자연식품 로고', defaultMobileLogo, 'h-[34px] max-w-[145px] object-contain'));
+      const telHref = 'tel:' + String(SITE_TEXT.csPhone || '052-211-7117').replace(/[^0-9+]/g, '');
+      const mCallTop = document.getElementById('mobileHeaderCallLink');
+      const mCallBot = document.getElementById('mobileBottomCallLink');
+      if (mCallTop) mCallTop.setAttribute('href', telHref);
+      if (mCallBot) mCallBot.setAttribute('href', telHref);
+
+      renderMobileHomeView(slideDefaults, byId);
+    }
+
+    function renderMobileHomeView(slideDefaults, byId) {
+      const box = document.getElementById('mobileHomeView');
+      if (!box) return;
+      const ht = SITE_TEXT.heroTexts[currentSlide] || SITE_TEXT.heroTexts[0];
+      const slideImg = renderImgOrFallback(SITE_IMAGES.heroSlides[currentSlide], ht.title, slideDefaults[currentSlide] || slideDefaults[0], 'w-full h-full object-cover');
+      const featuredIds = ['mom', 'baby', 'prune', 'pumpkin'];
+      const tonicIds = ['goat', 'eel', 'carp'];
+
+      box.innerHTML = `
+        <!-- 1) 모바일 전용 히어로 슬라이더 -->
+        <div class="relative editable-box w-full h-[225px] bg-[#2b3c32] overflow-hidden">
+          <div class="absolute inset-0">${slideImg}</div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent"></div>
+          <div class="relative z-10 h-full flex flex-col justify-end p-4 text-white">
+            <div class="w-4 h-[2px] bg-[#f3df5e] mb-1.5"></div>
+            <h2 class="text-[21px] font-extrabold leading-tight whitespace-pre-line">${escapeHtml(ht.title)}</h2>
+            <p class="text-[11.5px] text-white/90 mt-1 leading-snug whitespace-pre-line">${escapeHtml(ht.desc)}</p>
+          </div>
+          <button type="button" onclick="changeSlide(-1)" aria-label="이전" class="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-black/35 text-white flex items-center justify-center text-sm">‹</button>
+          <button type="button" onclick="changeSlide(1)" aria-label="다음" class="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-black/35 text-white flex items-center justify-center text-sm">›</button>
+          <div class="absolute bottom-2 right-3 z-20 bg-black/45 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${currentSlide + 1} / ${SITE_TEXT.heroTexts.length}</div>
+          <button type="button" onclick="event.stopPropagation(); openHeroSlideEditModal(currentSlide)" class="admin-pencil absolute top-2.5 right-2.5">✏️ 슬라이드 수정</button>
+        </div>
+
+        <!-- 2) 모바일 4대 퀵 아이콘 메뉴 -->
+        <div class="px-3">
+          <div class="bg-white rounded-xl border border-[#e5e7eb] p-3 grid grid-cols-4 gap-2 text-center shadow-sm">
+            <button type="button" onclick="navigateTo('products')" class="flex flex-col items-center gap-1.5 py-1">
+              <span class="w-10 h-10 rounded-full bg-[#eef6e8] text-[18px] flex items-center justify-center">📦</span>
+              <span class="text-[11px] font-bold text-[#333]">전체상품</span>
+            </button>
+            <button type="button" onclick="navigateTo('event')" class="flex flex-col items-center gap-1.5 py-1">
+              <span class="w-10 h-10 rounded-full bg-[#fef5e7] text-[18px] flex items-center justify-center">🎉</span>
+              <span class="text-[11px] font-bold text-[#333]">이벤트</span>
+            </button>
+            <button type="button" onclick="navigateTo('qna')" class="flex flex-col items-center gap-1.5 py-1">
+              <span class="w-10 h-10 rounded-full bg-[#eef4fc] text-[18px] flex items-center justify-center">💬</span>
+              <span class="text-[11px] font-bold text-[#333]">묻고답하기</span>
+            </button>
+            <button type="button" onclick="navigateTo('location')" class="flex flex-col items-center gap-1.5 py-1">
+              <span class="w-10 h-10 rounded-full bg-[#f5eef8] text-[18px] flex items-center justify-center">📍</span>
+              <span class="text-[11px] font-bold text-[#333]">오시는길</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3) 모바일 원터치 전화주문 & 계좌번호 복사 바 -->
+        <div class="px-3">
+          <div class="bg-white rounded-xl border border-[#cde0ba] p-3.5 space-y-2.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-bold text-[#5c942a]">전화 한 통으로 간편 주문</div>
+                <div class="text-[16px] font-extrabold text-[#222]">${escapeHtml(SITE_TEXT.csPhone)}</div>
+              </div>
+              <a href="tel:${escapeHtml(String(SITE_TEXT.csPhone || '').replace(/[^0-9+]/g, ''))}" class="bg-[#d63229] text-white text-xs font-bold px-3.5 py-2 rounded-lg">📞 바로 전화</a>
+            </div>
+            <div class="border-t border-[#eeeeee] pt-2 flex items-center justify-between gap-2 text-[11.5px]">
+              <div class="text-[#555] min-w-0">
+                <div class="font-bold text-[#222] truncate">${escapeHtml(SITE_TEXT.bankAccount)}</div>
+                <div class="text-[10.5px] text-[#777]">예금주: ${escapeHtml(SITE_TEXT.bankHolder)}</div>
+              </div>
+              <button type="button" onclick="copyBankAccount()" class="shrink-0 border border-[#5c942a] text-[#5c942a] bg-[#f6faf2] font-bold text-[11px] px-2.5 py-1.5 rounded-lg">계좌복사</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4) 산모와 아가 베스트 4종 (2x2 모바일 카드) -->
+        <div class="px-3 space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <div>
+              <span class="text-[11px] font-bold text-[#5c942a] whitespace-pre-line">${escapeHtml(SITE_TEXT.bestStripSub)}</span>
+              <h3 class="text-[15.5px] font-extrabold text-[#222] whitespace-pre-line">${escapeHtml(SITE_TEXT.bestStripTitle)}</h3>
+            </div>
+            <button type="button" onclick="navigateTo('products')" class="text-[11.5px] font-bold text-[#666]">전체보기 &gt;</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${featuredIds.map(id => {
+              const p = byId(id);
+              return `
+                <div role="button" onclick="openProductDetail('${p.id}')" class="relative editable-box bg-white rounded-xl border border-[#e5e7eb] p-3 flex flex-col justify-between shadow-sm">
+                  <div class="w-full aspect-square flex items-center justify-center overflow-hidden bg-[#fafafa] rounded-lg p-1.5">${renderProductBoxSVG(p, 'md')}</div>
+                  <div class="pt-2 space-y-0.5">
+                    <div class="text-[12.5px] font-bold text-[#222] truncate">${escapeHtml(p.shortName || p.name)}</div>
+                    <div class="text-[13.5px] font-extrabold text-[#d63229]">${p.price.toLocaleString()}원</div>
+                  </div>
+                  <button type="button" onclick="event.stopPropagation(); openProductEditModal('${p.id}')" class="admin-pencil absolute top-2 right-2">✏️</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 5) 전통 황토가마솥 보양 엑기스 -->
+        <div class="px-3 space-y-2">
+          <h3 class="text-[15px] font-extrabold text-[#222] px-0.5">전통 보양 엑기스</h3>
+          <div class="bg-white rounded-xl border border-[#e5e7eb] divide-y divide-[#eeeeee] overflow-hidden shadow-sm">
+            ${tonicIds.map(id => {
+              const p = byId(id);
+              return `
+                <div role="button" onclick="openProductDetail('${p.id}')" class="p-3 flex items-center gap-3 active:bg-[#fafafa]">
+                  <div class="w-[68px] h-[60px] shrink-0 bg-[#fafafa] border border-[#eeeeee] rounded-lg flex items-center justify-center overflow-hidden p-1">${renderProductBoxSVG(p, 'sm')}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-[13px] font-bold text-[#222] truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-[#666] truncate mt-0.5">${escapeHtml(p.specVolume)}</div>
+                    <div class="text-[13.5px] font-extrabold text-[#d63229] mt-0.5">${p.price.toLocaleString()}원</div>
+                  </div>
+                  <span class="text-gray-400 text-sm">›</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 6) 이벤트 & 제휴문의 모바일 배너 -->
+        <div class="px-3 space-y-2.5">
+          <div role="button" onclick="navigateTo('event')" class="rounded-xl bg-gradient-to-r from-[#e3ec8e] to-[#c4e078] border border-[#cbd672] p-4 flex items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="text-[11px] font-bold text-[#4a661a] whitespace-pre-line">${escapeHtml(SITE_TEXT.eventTop)}</div>
+              <div class="text-[16px] font-extrabold text-[#2a3b10] leading-snug whitespace-pre-line">${escapeHtml(SITE_TEXT.eventTitle)}</div>
+              <div class="text-[11px] text-[#4c5b2a] whitespace-pre-line">${escapeHtml(SITE_TEXT.eventDesc)}</div>
+            </div>
+            <span class="shrink-0 bg-[#253612] text-white text-[11px] font-bold px-3 py-1.5 rounded-full">보기 &gt;</span>
+          </div>
+          <div role="button" onclick="navigateTo('partner')" class="rounded-xl bg-gradient-to-r from-[#472b0f] to-[#2c1907] text-white p-4 flex items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="text-[15px] font-bold whitespace-pre-line">${escapeHtml(SITE_TEXT.partnerTitle)}</div>
+              <div class="text-[11px] text-[#e8d5bd] whitespace-pre-line">${escapeHtml(SITE_TEXT.partnerDesc)}</div>
+            </div>
+            <div class="text-right text-[11.5px] font-bold text-[#f2b84b] shrink-0">
+              <div>${escapeHtml(SITE_TEXT.partnerTel1)}</div>
+              <div>${escapeHtml(SITE_TEXT.partnerTel2)}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7) 제휴 산부인과·여성병원 로고 (가로 스크롤) -->
+        <div class="bg-white border-t border-b border-[#e5e5e5] py-3.5 px-3 space-y-2">
+          <div class="text-[11.5px] font-bold text-[#666] text-center">울산·경남 주요 산부인과 및 산후조리원 제휴</div>
+          <div class="flex items-center gap-4 overflow-x-auto no-scrollbar py-1">
+            ${HOSPITALS.map(h => {
+              const imgSrc = ImageDB.get(h.image);
+              return `<div class="shrink-0 px-2 py-1 flex items-center justify-center">
+                ${imgSrc
+                  ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(h.name)}" class="h-[30px] max-w-[120px] object-contain" />`
+                  : `<span class="text-[13px] font-extrabold whitespace-nowrap" style="color:${escapeHtml(h.color || '#333')}">${escapeHtml(h.name)}</span>`}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleMobileSearch() {
+      const drawer = document.getElementById('mobileSearchDrawer');
+      if (!drawer) return;
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        document.getElementById('mobileSearchInput')?.focus();
+      }
+    }
+
+    function handleMobileSearch(e) {
+      e.preventDefault();
+      const kw = (document.getElementById('mobileSearchInput')?.value || '').trim();
+      document.getElementById('mobileSearchDrawer')?.classList.add('hidden');
+      navigateTo('products', { search: kw });
+    }
+
+    function copyBankAccount() {
+      const text = `${SITE_TEXT.bankAccount} (${SITE_TEXT.bankHolder})`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('계좌번호가 복사되었습니다: ' + SITE_TEXT.bankAccount))
+          .catch(() => showToast('계좌번호: ' + text));
+      } else {
+        showToast('계좌번호: ' + text);
+      }
+    }
+
+    let isForcedPcView = false;
+    function togglePcMobileView() {
+      const meta = document.getElementById('siteViewportMeta');
+      const btn = document.getElementById('toggleViewModeBtn');
+      if (!meta) return;
+      isForcedPcView = !isForcedPcView;
+      if (isForcedPcView) {
+        meta.setAttribute('content', 'width=1080');
+        if (btn) btn.textContent = '📱 모바일 전용버전 보기';
+        showToast('PC버전 화면으로 전환되었습니다.');
+      } else {
+        meta.setAttribute('content', 'width=device-width, initial-scale=1.0');
+        if (btn) btn.textContent = '🖥️ PC버전 보기';
+        showToast('모바일 전용 화면으로 전환되었습니다.');
+      }
     }
 
     // =========================================================================
@@ -1476,13 +1760,14 @@
       const curSrc = ImageDB.get(tempSlideImgKey);
       openCommonModal(`메인 슬라이드 ${idx + 1}번 사진·문구 수정`, `
         <form onsubmit="saveHeroSlideEdit(event, ${idx})" class="space-y-3 text-xs">
+          <div class="text-[11px] text-[#3f7a2c] bg-[#f4faef] border border-[#dce8cf] px-2.5 py-1.5 rounded">💡 입력 칸에서 <strong>Enter 키</strong>를 누르면 줄바꿈이 적용됩니다.</div>
           <div>
             <label class="block font-bold mb-1">큰 제목</label>
-            <input id="slideEditTitle" type="text" required value="${escapeHtml(ht.title)}" class="w-full border border-gray-300 px-3 py-2" />
+            <textarea id="slideEditTitle" rows="2" required class="w-full border border-gray-300 px-3 py-2">${escapeHtml(ht.title)}</textarea>
           </div>
           <div>
             <label class="block font-bold mb-1">설명 문구</label>
-            <input id="slideEditDesc" type="text" required value="${escapeHtml(ht.desc)}" class="w-full border border-gray-300 px-3 py-2" />
+            <textarea id="slideEditDesc" rows="3" required class="w-full border border-gray-300 px-3 py-2">${escapeHtml(ht.desc)}</textarea>
           </div>
           <div class="border border-dashed border-[#5c942a] p-3 bg-[#f6faf2] space-y-2">
             ${renderSizeGuideBox('heroSlide')}
@@ -1580,7 +1865,8 @@
       const curSrc = ImageDB.get(tempQuickImgKey);
       openCommonModal(`우측 퀵 배너 #${idx + 1} (${qb.title}) 수정`, `
         <form onsubmit="saveQuickBannerEdit(event, ${idx})" class="space-y-3 text-xs">
-          <div><label class="block font-bold mb-1">제목</label><input id="qbTitle" type="text" required value="${escapeHtml(qb.title)}" class="w-full border px-3 py-2" /></div>
+          <div class="text-[11px] text-[#3f7a2c] bg-[#f4faef] border border-[#dce8cf] px-2.5 py-1.5 rounded">💡 입력 칸에서 <strong>Enter 키</strong>를 누르면 줄바꿈이 적용됩니다.</div>
+          <div><label class="block font-bold mb-1">제목</label><textarea id="qbTitle" rows="2" required class="w-full border px-3 py-2">${escapeHtml(qb.title)}</textarea></div>
           <div><label class="block font-bold mb-1">설명 문구</label><textarea id="qbDesc" rows="2" required class="w-full border px-3 py-2">${escapeHtml(qb.desc)}</textarea></div>
           <div class="border border-dashed p-3 bg-[#fafafa] space-y-2">
             ${renderSizeGuideBox('quick_banner')}
@@ -1642,12 +1928,11 @@
 
       openCommonModal(def.title, `
         <form onsubmit="saveCardEdit(event, '${cardKey}')" class="space-y-3 text-xs">
+          <div class="text-[11px] text-[#3f7a2c] bg-[#f4faef] border border-[#dce8cf] px-2.5 py-1.5 rounded">💡 모든 글 입력 칸에서 <strong>Enter 키</strong>로 자유롭게 줄바꿈할 수 있습니다.</div>
           ${def.fields.map(f => `
             <div>
               <label class="block font-bold mb-1">${f.label}</label>
-              ${f.area
-                ? `<textarea id="cf_${f.k}" rows="3" class="w-full border border-gray-300 px-3 py-2">${escapeHtml(SITE_TEXT[f.k] || '')}</textarea>`
-                : `<input id="cf_${f.k}" type="text" value="${escapeHtml(SITE_TEXT[f.k] || '')}" class="w-full border border-gray-300 px-3 py-2" />`}
+              <textarea id="cf_${f.k}" rows="${f.area ? 4 : 2}" class="w-full border border-gray-300 px-3 py-2 leading-relaxed">${escapeHtml(SITE_TEXT[f.k] || '')}</textarea>
             </div>
           `).join('')}
           ${def.imgKey ? `
@@ -1693,9 +1978,10 @@
       if (!isAdmin) return;
       openCommonModal('하단 푸터 사업자 정보 및 약관 수정', `
         <form onsubmit="saveFooterEdit(event)" class="space-y-3 text-xs">
-          <div><label class="block font-bold mb-1">사업자 정보 1줄 (상호·대표자·사업자번호·통신판매업)</label><input id="ftLine1" type="text" value="${escapeHtml(SITE_TEXT.footerLine1)}" class="w-full border px-3 py-2" /></div>
-          <div><label class="block font-bold mb-1">사업자 정보 2줄 (주소·책임자·전화·이메일)</label><input id="ftLine2" type="text" value="${escapeHtml(SITE_TEXT.footerLine2)}" class="w-full border px-3 py-2" /></div>
-          <div><label class="block font-bold mb-1">카피라이트 문구</label><input id="ftCopy" type="text" value="${escapeHtml(SITE_TEXT.footerCopy)}" class="w-full border px-3 py-2" /></div>
+          <div class="text-[11px] text-[#3f7a2c] bg-[#f4faef] border border-[#dce8cf] px-2.5 py-1.5 rounded">💡 입력 칸에서 <strong>Enter 키</strong>로 줄바꿈할 수 있습니다.</div>
+          <div><label class="block font-bold mb-1">사업자 정보 1 (상호·대표자·사업자번호·통신판매업)</label><textarea id="ftLine1" rows="2" class="w-full border px-3 py-2">${escapeHtml(SITE_TEXT.footerLine1)}</textarea></div>
+          <div><label class="block font-bold mb-1">사업자 정보 2 (주소·책임자·전화·이메일)</label><textarea id="ftLine2" rows="2" class="w-full border px-3 py-2">${escapeHtml(SITE_TEXT.footerLine2)}</textarea></div>
+          <div><label class="block font-bold mb-1">카피라이트 문구</label><textarea id="ftCopy" rows="2" class="w-full border px-3 py-2">${escapeHtml(SITE_TEXT.footerCopy)}</textarea></div>
           <div class="bg-[#f8faf5] border border-[#dce8cf] p-2.5 text-[11px] text-[#3f7a2c]">
             💡 개인정보취급방침·이용약관·이용안내 전문 수정은 하단 메뉴에서 해당 페이지로 이동 후 <strong>✏️ 본문 수정</strong> 버튼을 눌러 주세요.
           </div>
@@ -1777,7 +2063,7 @@
     // ★ 관리자 배치 변경 & 편집모드 토글
     // =========================================================================
     function applyHomeLayout() {
-      const container = document.getElementById('homePageView');
+      const container = document.getElementById('pcHomeWrapper');
       if (!container) return;
 
       homeSectionOrder.forEach(secId => {
@@ -1903,8 +2189,8 @@
           </div>
           <div><label class="block font-bold mb-1">생산자 및 소재지 (상품고시)</label><input id="editProdLoc" type="text" value="${p ? escapeHtml(p.specLocation || '대자연건강식품 / 울산광역시 울주군 범서읍 선상리 631') : '대자연건강식품 / 울산광역시 울주군 범서읍 선상리 631'}" class="w-full border px-3 py-2" /></div>
           <div><label class="block font-bold mb-1">유통기한 안내</label><input id="editProdShelf" type="text" value="${p ? escapeHtml(p.specShelfLife || '주문일 기준 최근 제조 상품 발송 (제조일로부터 6개월)') : '주문일 기준 최근 제조 상품 발송 (제조일로부터 6개월)'}" class="w-full border px-3 py-2" /></div>
-          <div><label class="block font-bold mb-1">원재료명 및 함량</label><input id="editProdRaw" type="text" value="${p ? escapeHtml(p.specRaw) : '국내산 엄선 원재료'}" class="w-full border px-3 py-2" /></div>
-          <div><label class="block font-bold mb-1">주의사항</label><input id="editProdCaution" type="text" value="${p ? escapeHtml(p.specCaution || '특이체질·알레르기 체질은 원재료를 확인 후 섭취하십시오.') : '특이체질·알레르기 체질은 원재료를 확인 후 섭취하십시오.'}" class="w-full border px-3 py-2" /></div>
+          <div><label class="block font-bold mb-1">원재료명 및 함량 (Enter 줄바꿈 가능)</label><textarea id="editProdRaw" rows="2" class="w-full border px-3 py-2">${p ? escapeHtml(p.specRaw) : '국내산 엄선 원재료'}</textarea></div>
+          <div><label class="block font-bold mb-1">주의사항 (Enter 줄바꿈 가능)</label><textarea id="editProdCaution" rows="2" class="w-full border px-3 py-2">${p ? escapeHtml(p.specCaution || '특이체질·알레르기 체질은 원재료를 확인 후 섭취하십시오.') : '특이체질·알레르기 체질은 원재료를 확인 후 섭취하십시오.'}</textarea></div>
           <div><label class="block font-bold mb-1">기본 요약 설명 (긴 통이미지 미등록 시 표시)</label><textarea id="editProdDesc" rows="2" class="w-full border px-3 py-2">${p ? escapeHtml(p.bannerDesc || '') : ''}</textarea></div>
 
           <!-- 1) 대표 사진 + 추가 썸네일 2장 -->
@@ -2121,12 +2407,15 @@
     function goToSlide(idx) {
       const slides = document.querySelectorAll('.hero-slide');
       const dots = document.querySelectorAll('.slide-dot');
-      if (!slides.length) return;
-      currentSlide = (idx + slides.length) % slides.length;
+      const total = slides.length || SITE_TEXT.heroTexts.length || 4;
+      currentSlide = (idx + total) % total;
       slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide));
       dots.forEach((d, i) => {
         d.className = i === currentSlide ? 'slide-dot w-2.5 h-2.5 rounded-full bg-[#c83e2b]' : 'slide-dot w-2.5 h-2.5 rounded-full bg-white/75';
       });
+      if (window.innerWidth < 768 && currentRoute === 'home') {
+        renderAllStaticAndHome();
+      }
     }
     function changeSlide(delta) { goToSlide(currentSlide + delta); startSlideTimer(); }
     function startSlideTimer() { if (slideTimer) clearInterval(slideTimer); slideTimer = setInterval(() => goToSlide(currentSlide + 1), 5000); }
@@ -2142,6 +2431,22 @@
         const navKey = btn.getAttribute('data-nav');
         const isActive = navKey === route || (navKey === 'products' && route === 'detail') || (navKey === 'notice' && ['event', 'partner'].includes(route));
         btn.classList.toggle('text-[#5c942a]', isActive);
+      });
+      document.querySelectorAll('.m-nav-item').forEach(btn => {
+        const key = btn.getAttribute('data-mnav');
+        const active = key === route || (key === 'products' && route === 'detail');
+        btn.classList.toggle('text-[#5c942a]', active);
+        btn.classList.toggle('border-[#5c942a]', active);
+        btn.classList.toggle('text-[#444]', !active);
+        btn.classList.toggle('border-transparent', !active);
+      });
+      document.querySelectorAll('.m-bottom-item').forEach(btn => {
+        const key = btn.getAttribute('data-mbnav');
+        const active = key === route || (key === 'products' && route === 'detail');
+        btn.classList.toggle('text-[#5c942a]', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-[#555]', !active);
+        btn.classList.toggle('font-medium', !active);
       });
 
       if (route === 'home') {
@@ -2555,7 +2860,7 @@
             ` : `
               <div class="rounded-lg border-2 border-[#4ea4d9] bg-gradient-to-r from-[#bfe7fa] via-[#e4f5fd] to-[#a7dcf5] p-6 space-y-2">
                 <div class="inline-block bg-[#2574a9] text-white text-xs font-bold px-3 py-1 rounded-full">${escapeHtml(p.bannerTitle || p.name)}</div>
-                <p class="text-[13.5px] font-semibold text-[#184463] leading-relaxed">${escapeHtml(p.bannerDesc || '')}</p>
+                <p class="text-[13.5px] font-semibold text-[#184463] leading-relaxed whitespace-pre-line">${escapeHtml(p.bannerDesc || '')}</p>
               </div>
             `}
 
@@ -2569,8 +2874,8 @@
                 <li><strong class="text-[#2c5282]">2. 생산자 및 소재지:</strong> ${escapeHtml(p.specLocation || p.maker)}</li>
                 <li><strong class="text-[#2c5282]">3. 제조연월일 및 유통기한:</strong> ${escapeHtml(p.specShelfLife || '주문일 기준 최근 제조 상품 발송')}</li>
                 <li><strong class="text-[#2c5282]">4. 포장단위별 용량(중량), 수량:</strong> ${escapeHtml(p.specVolume)}</li>
-                <li><strong class="text-[#2c5282]">5. 원재료명 및 함량:</strong> ${escapeHtml(p.specRaw)}</li>
-                <li><strong class="text-[#2c5282]">6. 소비자안전을 위한 주의사항:</strong> ${escapeHtml(p.specCaution || '특이체질·알레르기 체질은 원재료를 확인 후 섭취하십시오.')}</li>
+                <li class="whitespace-pre-line"><strong class="text-[#2c5282]">5. 원재료명 및 함량:</strong> ${escapeHtml(p.specRaw)}</li>
+                <li class="whitespace-pre-line"><strong class="text-[#2c5282]">6. 소비자안전을 위한 주의사항:</strong> ${escapeHtml(p.specCaution || '특이체질·알레르기 체질은 원재료를 확인 후 섭취하십시오.')}</li>
                 <li><strong class="text-[#2c5282]">7. 소비자상담 관련 전화번호:</strong> ${escapeHtml(SITE_TEXT.csPhone)}</li>
               </ul>
               <button type="button" onclick="openProductEditModal('${p.id}')" class="admin-pencil absolute top-3 right-2">✏️ 고시 수정</button>
@@ -3348,7 +3653,7 @@
               ${renderImgOrFallback(SITE_IMAGES.about_photo || SITE_IMAGES.mid_alps, '대자연식품 소개', '<svg viewBox="0 0 320 200" class="w-full h-full" preserveAspectRatio="xMidYMid slice"><rect width="320" height="200" fill="#a8c9e0"/><path d="M0 150 L95 55 L195 120 L285 45 L320 80 L320 200 L0 200 Z" fill="#6f9448"/></svg>')}
             </div>
             <div class="md:col-span-7 space-y-3 text-[13px] leading-relaxed text-[#444]">
-              <h2 class="text-[20px] font-extrabold text-[#3f7a2c]">${escapeHtml(SITE_TEXT.aboutHeadline)}</h2>
+              <h2 class="text-[20px] font-extrabold text-[#3f7a2c] whitespace-pre-line">${escapeHtml(SITE_TEXT.aboutHeadline)}</h2>
               <p class="whitespace-pre-line">${escapeHtml(SITE_TEXT.aboutBody)}</p>
             </div>
             <button type="button" onclick="openCardEditModal('page_about')" class="admin-pencil absolute top-3 right-3">✏️ 사진·소개글 수정</button>
